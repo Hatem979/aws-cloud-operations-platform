@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cloud Operations Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script defer src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</head>
+<body>
+  <main class="page-shell">
+    <header class="topbar">
+      <div><p class="eyebrow">AWS CLOUD OPERATIONS</p><h1>Instance overview</h1></div>
+      <span class="refresh-label">Live instance checks</span>
+    </header>
+    <section class="status-row" aria-label="Service status">
+      <article class="card status-card"><div class="card-heading"><h2>Application</h2><span id="app-indicator" class="indicator"></span></div><p id="app-status" class="status-value">Checking…</p><p class="muted">Process health</p></article>
+      <article class="card status-card"><div class="card-heading"><h2>Database</h2><span id="db-indicator" class="indicator"></span></div><p id="db-status" class="status-value">Checking…</p><p id="db-latency" class="muted">Credentialed connectivity check</p></article>
+    </section>
+    <section class="card"><div class="section-heading"><div><p class="eyebrow">COMPUTE</p><h2>Instance information</h2></div><span id="instance-state" class="muted">Loading</span></div>
+      <div class="info-grid"><div><span class="label">Instance ID</span><strong id="instance-id">—</strong></div><div><span class="label">Availability Zone</span><strong id="availability-zone">—</strong></div><div><span class="label">Private IP</span><strong id="private-ip">—</strong></div><div><span class="label">Instance type</span><strong id="instance-type">—</strong></div></div>
+    </section>
+    <section class="card"><div class="section-heading"><div><p class="eyebrow">HOST HEALTH</p><h2>Local system metrics</h2></div><span class="muted">Collected on this EC2 instance</span></div>
+      <div class="metrics-grid"><div class="metric"><div class="metric-caption"><span>CPU utilization</span><strong id="cpu-value">—</strong></div><div class="track"><span id="cpu-bar"></span></div></div><div class="metric"><div class="metric-caption"><span>Memory utilization</span><strong id="memory-value">—</strong></div><div class="track"><span id="memory-bar"></span></div><small id="memory-free" class="muted"></small></div><div class="metric"><div class="metric-caption"><span>Disk utilization</span><strong id="disk-value">—</strong></div><div class="track"><span id="disk-bar"></span></div><small id="disk-free" class="muted"></small></div></div>
+    </section>
+    <footer>Operational dashboard · Metrics refresh every 15 seconds</footer>
+  </main>
+</body>
+</html>

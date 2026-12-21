@@ -1,0 +1,34 @@
+# Terraform working directory and provider cache
+**/.terraform/*
+
+# Local Terraform state and backups
+*.tfstate
+*.tfstate.*
+
+# Terraform CLI configuration
+.terraformrc
+terraform.rc
+
+# Terraform variable files
+*.tfvars
+*.tfvars.json
+
+# Terraform crash dumps
+crash.log
+crash.*.log
+
+# Sensitive local files
+.env
+.env.*
+!.env.example
+
+# Private keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Editor and OS files
+.vscode/
+.DS_Store
+Thumbs.db
