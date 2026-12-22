@@ -1,5 +1,5 @@
 # Terraform working directory and provider cache
-**/.terraform/*
+**/.terraform/
 
 # Local Terraform state and backups
 *.tfstate
@@ -41,6 +41,8 @@ credentials
 # Terraform plans
 *.tfplan
 *.plan
+tfplan
+tfplan.*
 
 # Local environment files
 app.env

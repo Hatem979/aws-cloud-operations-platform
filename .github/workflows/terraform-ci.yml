@@ -1,0 +1,124 @@
+name: Terraform CI
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - "terraform/**"
+      - ".github/workflows/terraform-ci.yml"
+      - ".github/workflows/terraform-cd.yml"
+
+  pull_request:
+    branches:
+      - master
+    paths:
+      - "terraform/**"
+      - ".github/workflows/terraform-ci.yml"
+      - ".github/workflows/terraform-cd.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    name: Terraform Format Check
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: terraform/environments/dev
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # hashicorp/setup-terraform v3.1.2
+        with:
+          terraform_version: 1.16.5
+          terraform_wrapper: false
+
+      - name: Check Terraform formatting
+        run: terraform fmt -check -recursive ../../
+
+  plan:
+    name: Terraform Validate and Plan
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/master'
+    needs: format
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      id-token: write
+
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: terraform/environments/dev
+
+    env:
+      AWS_REGION: us-east-1
+      TF_IN_AUTOMATION: "true"
+      TF_VAR_project_name: aws-cloud-operations-platform
+      TF_VAR_environment: dev
+      TF_VAR_rds_connections_threshold: "50"
+      TF_VAR_alert_email: ${{ vars.TERRAFORM_ALERT_EMAIL }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # hashicorp/setup-terraform v3.1.2
+        with:
+          terraform_version: 1.16.5
+          terraform_wrapper: false
+
+      # Set TERRAFORM_CI_ROLE_ARN to the dedicated Terraform CI role ARN.
+      # The local terraform.tfvars file is not committed; TERRAFORM_ALERT_EMAIL
+      # must be configured as a non-secret repository variable.
+      - name: Verify Terraform CI prerequisites
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/master'
+        env:
+          TERRAFORM_CI_ROLE_ARN: ${{ vars.TERRAFORM_CI_ROLE_ARN }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$TERRAFORM_CI_ROLE_ARN" ]]; then
+            echo "Repository variable TERRAFORM_CI_ROLE_ARN must name the dedicated Terraform CI role." >&2
+            exit 1
+          fi
+
+          if [[ "$TERRAFORM_CI_ROLE_ARN" != "arn:aws:iam::859816906510:role/aws-cloud-operations-platform-terraform-ci" ]]; then
+            echo "TERRAFORM_CI_ROLE_ARN must identify the dedicated Terraform CI role." >&2
+            exit 1
+          fi
+
+          if [[ -z "$TF_VAR_alert_email" ]]; then
+            echo "Repository variable TERRAFORM_ALERT_EMAIL must be set for Terraform plan." >&2
+            exit 1
+          fi
+
+      - name: Configure AWS credentials
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/master'
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # aws-actions/configure-aws-credentials v4.3.1
+        with:
+          role-to-assume: ${{ vars.TERRAFORM_CI_ROLE_ARN }}
+          aws-region: us-east-1
+          role-session-name: GitHubActionsTerraformCI
+
+      - name: Terraform init
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/master'
+        run: terraform init -input=false
+
+      - name: Terraform validate
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/master'
+        run: terraform validate
+
+      - name: Terraform plan
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/master'
+        run: terraform plan -input=false -no-color
