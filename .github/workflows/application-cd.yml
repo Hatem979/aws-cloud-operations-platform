@@ -1,0 +1,223 @@
+
+name: Application CD
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - "application/**"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    name: Build and Deploy Application
+    runs-on: ubuntu-latest
+
+    env:
+      AWS_REGION: us-east-1
+      ARTIFACT_BUCKET: aws-cloud-operations-platform-dev-artifacts
+      RELEASE_PARAMETER: /cloud-operations-platform/dev/application/release
+      ASG_NAME: aws-cloud-operations-platform-dev-app-asg
+
+    steps:
+      # --------------------------------
+      # 1. Checkout repository
+      # --------------------------------
+
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      # --------------------------------
+      # 2. Setup Python
+      # --------------------------------
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: application/requirements.txt
+
+      # --------------------------------
+      # 3. Install dependencies
+      # --------------------------------
+
+      - name: Install dependencies
+        working-directory: application
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      # --------------------------------
+      # 4. Run tests
+      # --------------------------------
+
+      - name: Run application tests
+        working-directory: application
+        run: |
+          python -m pytest -v
+
+      # --------------------------------
+      # 5. Package application
+      # --------------------------------
+
+      - name: Package application artifact
+        run: |
+          set -euo pipefail
+
+          tar -czf "$RUNNER_TEMP/app.tar.gz" \
+            --exclude="__pycache__" \
+            --exclude=".pytest_cache" \
+            --exclude=".venv" \
+            application/
+
+          echo "Artifact contents:"
+          tar -tzf "$RUNNER_TEMP/app.tar.gz" | head -30
+
+          tar -tzf "$RUNNER_TEMP/app.tar.gz" \
+            | grep -q '^application/requirements.txt$'
+
+      # --------------------------------
+      # 6. Generate release ID
+      # --------------------------------
+
+      - name: Generate release ID
+        run: |
+          echo "RELEASE_ID=${GITHUB_SHA}" >> "$GITHUB_ENV"
+          echo "Release ID: ${GITHUB_SHA}"
+
+      # --------------------------------
+      # 7. Configure AWS credentials
+      # --------------------------------
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::859816906510:role/aws-cloud-operations-platform-github-deploy
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: GitHubActionsApplicationCD
+
+      # --------------------------------
+      # 8. Verify AWS identity
+      # --------------------------------
+
+      - name: Verify AWS identity
+        run: |
+          aws sts get-caller-identity
+
+      # --------------------------------
+      # 9. Upload artifact to S3
+      # --------------------------------
+
+      - name: Upload application artifact to S3
+        run: |
+          set -euo pipefail
+
+          ARTIFACT_KEY="artifacts/releases/${RELEASE_ID}/app.tar.gz"
+
+          echo "Uploading release: ${RELEASE_ID}"
+
+          aws s3 cp \
+            "$RUNNER_TEMP/app.tar.gz" \
+            "s3://${ARTIFACT_BUCKET}/${ARTIFACT_KEY}" \
+            --region "$AWS_REGION"
+
+          echo "ARTIFACT_KEY=${ARTIFACT_KEY}" >> "$GITHUB_ENV"
+
+      # --------------------------------
+      # 10. Update SSM release pointer
+      # --------------------------------
+
+      - name: Update SSM release parameter
+        run: |
+          set -euo pipefail
+
+          aws ssm put-parameter \
+            --name "$RELEASE_PARAMETER" \
+            --type String \
+            --value "$ARTIFACT_KEY" \
+            --overwrite \
+            --region "$AWS_REGION"
+
+          echo "SSM release pointer updated:"
+          echo "$ARTIFACT_KEY"
+
+      # --------------------------------
+      # 11. Start ASG Instance Refresh
+      # --------------------------------
+
+      - name: Start Auto Scaling Instance Refresh
+        run: |
+          set -euo pipefail
+
+          INSTANCE_REFRESH_ID=$(aws autoscaling start-instance-refresh \
+            --auto-scaling-group-name "$ASG_NAME" \
+            --preferences '{
+              "MinHealthyPercentage": 100,
+              "MaxHealthyPercentage": 150,
+              "InstanceWarmup": 300
+            }' \
+            --region "$AWS_REGION" \
+            --query 'InstanceRefreshId' \
+            --output text)
+
+          echo "INSTANCE_REFRESH_ID=${INSTANCE_REFRESH_ID}" >> "$GITHUB_ENV"
+
+          echo "Instance Refresh started:"
+          echo "$INSTANCE_REFRESH_ID"
+
+      # --------------------------------
+      # 12. Monitor Instance Refresh
+      # --------------------------------
+
+      - name: Monitor Instance Refresh
+        run: |
+          set -euo pipefail
+
+          echo "Monitoring Instance Refresh: ${INSTANCE_REFRESH_ID}"
+
+          TIMEOUT=2700
+          INTERVAL=30
+          ELAPSED=0
+
+          while [ "$ELAPSED" -lt "$TIMEOUT" ]; do
+
+            STATUS=$(aws autoscaling describe-instance-refreshes \
+              --auto-scaling-group-name "$ASG_NAME" \
+              --region "$AWS_REGION" \
+              --query "InstanceRefreshes[?InstanceRefreshId=='${INSTANCE_REFRESH_ID}'] | [0].Status" \
+              --output text)
+
+            PERCENTAGE=$(aws autoscaling describe-instance-refreshes \
+              --auto-scaling-group-name "$ASG_NAME" \
+              --region "$AWS_REGION" \
+              --query "InstanceRefreshes[?InstanceRefreshId=='${INSTANCE_REFRESH_ID}'] | [0].PercentageComplete" \
+              --output text)
+
+            echo "Status: ${STATUS} | Progress: ${PERCENTAGE}%"
+
+            case "$STATUS" in
+              Successful)
+                echo "Application deployment completed successfully!"
+                exit 0
+                ;;
+
+              Failed|Cancelled|RollbackFailed|RollbackCancelled)
+                echo "Instance Refresh failed with status: ${STATUS}"
+                exit 1
+                ;;
+            esac
+
+            sleep "$INTERVAL"
+            ELAPSED=$((ELAPSED + INTERVAL))
+
+          done
+
+          echo "Instance Refresh monitoring timed out."
+          exit 1
