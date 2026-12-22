@@ -6,6 +6,7 @@ __pycache__/
 # Virtual environments
 .venv/
 venv/
+.python-version
 
 # Testing
 .pytest_cache/
@@ -16,6 +17,9 @@ htmlcov/
 .env
 .env.*
 !.env.example
+app.env
+*.env.local
 
-# Logs
+# Logs and runtime files
 *.log
+*.pid

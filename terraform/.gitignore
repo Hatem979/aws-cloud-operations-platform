@@ -32,3 +32,16 @@ crash.*.log
 .vscode/
 .DS_Store
 Thumbs.db
+
+# AWS credentials
+.aws/
+credentials
+**/credentials
+
+# Terraform plans
+*.tfplan
+*.plan
+
+# Local environment files
+app.env
+*.env.local
