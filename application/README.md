@@ -27,14 +27,14 @@ application/
 
 ## Python and dependencies
 
-Use Python 3.9 or later; Amazon Linux 2023's Python 3.9+ is suitable. The requirements file sets compatible major-version ranges for Flask, Boto3, PyMySQL, Gunicorn, psutil, python-dotenv, and pytest. Install into a virtual environment rather than system Python.
+Use Python 3.12. The EC2 deployment installs Amazon Linux 2023's `python3.12` and `python3.12-pip` packages and creates `/opt/app/.venv` with `python3.12`. The requirements file sets compatible major-version ranges for Flask, Boto3, PyMySQL, Gunicorn, psutil, python-dotenv, and pytest. Install into a virtual environment rather than system Python.
 
 ## Local development
 
 From the `application/` directory:
 
 ```bash
-python3 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt

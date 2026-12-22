@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 # Install only the packages required to make the application available.
-dnf install -y python3 python3-pip awscli logrotate
+dnf install -y python3.12 python3.12-pip awscli logrotate
 
 if ! id -u app >/dev/null 2>&1; then
   useradd --system --user-group --home-dir /opt/app --shell /sbin/nologin app
@@ -26,7 +26,7 @@ fi
 
 find /opt/app -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
 cp -a "$application_source"/. /opt/app/
-python3 -m venv /opt/app/.venv
+python3.12 -m venv /opt/app/.venv
 /opt/app/.venv/bin/pip install --no-cache-dir -r /opt/app/requirements.txt
 chown -R app:app /opt/app
 
