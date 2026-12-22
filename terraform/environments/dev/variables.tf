@@ -37,16 +37,6 @@ variable "cpu_target_value" {
   default     = 50
 }
 
-variable "application_artifact_key" {
-  description = "S3 key of the application release to deploy"
-  type        = string
-
-  validation {
-    condition     = can(regex("^artifacts/releases/[^/]+/app\\.tar\\.gz$", var.application_artifact_key))
-    error_message = "Artifact key must match artifacts/releases/<version>/app.tar.gz."
-  }
-}
-
 variable "monitoring_dashboard_name" {
   description = "CloudWatch dashboard name for the application environment"
   type        = string

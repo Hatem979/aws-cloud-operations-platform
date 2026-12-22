@@ -80,8 +80,8 @@ variable "artifact_bucket_name" {
   type        = string
 }
 
-variable "artifact_key" {
-  description = "Immutable S3 object key for the application release"
+variable "release_parameter_name" {
+  description = "SSM parameter name containing the active application release key"
   type        = string
 }
 

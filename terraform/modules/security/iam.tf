@@ -38,6 +38,24 @@ resource "aws_iam_role_policy_attachment" "app_ec2_ssm_policy_attachment" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 
+resource "aws_iam_role_policy" "app_release_parameter_read" {
+  name = "${var.project_name}-${var.environment}-app-release-parameter-read"
+  role = aws_iam_role.app_ec2_iam_role.name
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+
+    Statement = [
+      {
+        Sid      = "ReadApplicationReleaseParameter"
+        Effect   = "Allow"
+        Action   = ["ssm:GetParameter"]
+        Resource = var.application_release_parameter_arn
+      }
+    ]
+  })
+}
+
 # Application EC2 Instance Profile
 
 resource "aws_iam_instance_profile" "app_ec2_instance_profile" {

@@ -13,6 +13,11 @@ variable "vpc_id" {
   type        = string
 }
 
+variable "application_release_parameter_arn" {
+  description = "ARN of the application release SSM parameter"
+  type        = string
+}
+
 variable "common_tags" {
   description = "Common tags shared across all modules"
   type        = map(string)

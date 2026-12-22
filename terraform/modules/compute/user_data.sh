@@ -11,7 +11,26 @@ fi
 install -d -o app -g app -m 0750 /opt/app /var/log/app
 artifact_dir=$(mktemp -d)
 trap 'rm -rf "$artifact_dir"' EXIT
-aws s3 cp "s3://${artifact_bucket_name}/${artifact_key}" "$artifact_dir/app.tar.gz" --region "${aws_region}"
+if ! release_key=$(aws ssm get-parameter \
+  --name "${release_parameter_name}" \
+  --query 'Parameter.Value' \
+  --output text \
+  --region "${aws_region}"); then
+  echo "Failed to retrieve the active application release key from SSM Parameter Store" >&2
+  exit 1
+fi
+if [[ -z "$release_key" ]]; then
+  echo "The active application release key from SSM Parameter Store is empty" >&2
+  exit 1
+fi
+if [[ ! "$release_key" =~ ^artifacts/releases/[^/]+/app\.tar\.gz$ ]]; then
+  echo "The active application release key has an invalid format: $release_key" >&2
+  exit 1
+fi
+if ! aws s3 cp "s3://${artifact_bucket_name}/$${release_key}" "$artifact_dir/app.tar.gz" --region "${aws_region}"; then
+  echo "Failed to download application artifact: $release_key" >&2
+  exit 1
+fi
 tar -xzf "$artifact_dir/app.tar.gz" -C "$artifact_dir"
 
 # Releases may contain the application directory itself or its contents.

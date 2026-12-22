@@ -43,11 +43,11 @@ resource "aws_launch_template" "app_launch_template" {
 
   user_data = base64encode(
     templatefile("${path.module}/user_data.sh", {
-      artifact_bucket_name = var.artifact_bucket_name
-      artifact_key         = var.artifact_key
-      aws_region           = "us-east-1"
-      db_secret_arn        = var.db_secret_arn
-      log_group_names      = var.cloudwatch_log_group_names
+      artifact_bucket_name   = var.artifact_bucket_name
+      release_parameter_name = var.release_parameter_name
+      aws_region             = "us-east-1"
+      db_secret_arn          = var.db_secret_arn
+      log_group_names        = var.cloudwatch_log_group_names
     })
   )
   tag_specifications {

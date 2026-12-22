@@ -1,5 +1,20 @@
 data "aws_caller_identity" "current" {}
 
+resource "aws_ssm_parameter" "application_release" {
+  name  = "/cloud-operations-platform/${var.environment}/application/release"
+  type  = "String"
+  value = "artifacts/releases/v1.0.1/app.tar.gz"
+
+  lifecycle {
+    ignore_changes = [value]
+  }
+
+  tags = merge(local.common_tags, {
+    Name      = "${var.project_name}-${var.environment}-application-release"
+    Component = "Application"
+  })
+}
+
 module "networking" {
   source = "../../modules/networking"
 
@@ -30,9 +45,10 @@ module "networking" {
 module "security" {
   source = "../../modules/security"
 
-  project_name = var.project_name
-  environment  = var.environment
-  vpc_id       = module.networking.vpc_id
+  project_name                      = var.project_name
+  environment                       = var.environment
+  vpc_id                            = module.networking.vpc_id
+  application_release_parameter_arn = aws_ssm_parameter.application_release.arn
 
   common_tags = local.common_tags
 }
@@ -50,7 +66,7 @@ module "compute" {
   app_security_group_id = module.security.app_security_group_id
 
   artifact_bucket_name       = module.s3.artifacts_bucket_name
-  artifact_key               = var.application_artifact_key
+  release_parameter_name     = aws_ssm_parameter.application_release.name
   db_secret_arn              = module.database.app_database_secret_arn
   cloudwatch_log_group_names = module.monitoring.log_group_names
 
@@ -109,7 +125,6 @@ module "s3" {
   private_route_table_ids = module.networking.private_web_route_table_ids
 
   app_ec2_role_name = module.security.app_ec2_iam_role_name
-  artifact_key      = var.application_artifact_key
 
   common_tags = local.common_tags
 }

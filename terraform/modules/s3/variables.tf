@@ -38,13 +38,3 @@ variable "common_tags" {
   type        = map(string)
   default     = {}
 }
-
-variable "artifact_key" {
-  description = "S3 object key for the application release artifact"
-  type        = string
-
-  validation {
-    condition     = can(regex("^artifacts/releases/[^/]+/app\\.tar\\.gz$", var.artifact_key))
-    error_message = "Artifact key must follow artifacts/releases/<version>/app.tar.gz."
-  }
-}

@@ -52,7 +52,7 @@ resource "aws_iam_role_policy" "app_s3_artifact_read_policy" {
         Effect = "Allow"
         Action = ["s3:GetObject"]
         Resource = [
-          "${aws_s3_bucket.application_artifacts_bucket.arn}/${var.artifact_key}"
+          "${aws_s3_bucket.application_artifacts_bucket.arn}/artifacts/releases/*"
         ]
       }
     ]
@@ -77,7 +77,7 @@ resource "aws_vpc_endpoint" "s3_gateway_endpoint" {
 
         Action = ["s3:GetObject"]
         Resource = [
-          "${aws_s3_bucket.application_artifacts_bucket.arn}/${var.artifact_key}"
+          "${aws_s3_bucket.application_artifacts_bucket.arn}/artifacts/releases/*"
         ]
       },
       {
