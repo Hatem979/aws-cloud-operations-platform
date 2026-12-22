@@ -46,7 +46,6 @@ variable "monitoring_dashboard_name" {
 variable "alert_email" {
   description = "Email address for CloudWatch alarm notifications"
   type        = string
-  sensitive   = true
 }
 
 variable "log_retention_days" {

@@ -21,7 +21,6 @@ variable "dashboard_name" {
 variable "alert_email" {
   description = "Email subscription endpoint for monitoring alerts"
   type        = string
-  sensitive   = true
 }
 
 variable "app_ec2_role_name" {
