@@ -33,10 +33,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1 (Node.js 24)
 
       - name: Set up Terraform
-        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # hashicorp/setup-terraform v3.1.2
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # hashicorp/setup-terraform v4.0.1 (Node.js 24)
         with:
           terraform_version: 1.16.5
           terraform_wrapper: false
@@ -66,21 +66,21 @@ jobs:
       TF_VAR_project_name: aws-cloud-operations-platform
       TF_VAR_environment: dev
       TF_VAR_rds_connections_threshold: "50"
-      TF_VAR_alert_email: ${{ vars.TERRAFORM_ALERT_EMAIL }}
+      TF_VAR_alert_email: ${{ secrets.TERRAFORM_ALERT_EMAIL }}
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1 (Node.js 24)
 
       - name: Set up Terraform
-        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # hashicorp/setup-terraform v3.1.2
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # hashicorp/setup-terraform v4.0.1 (Node.js 24)
         with:
           terraform_version: 1.16.5
           terraform_wrapper: false
 
       # Set TERRAFORM_CI_ROLE_ARN to the dedicated Terraform CI role ARN.
       # The local terraform.tfvars file is not committed; TERRAFORM_ALERT_EMAIL
-      # must be configured as a non-secret repository variable.
+      # must be configured as a masked GitHub Actions secret.
       - name: Verify Terraform CI prerequisites
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/master'
         env:
@@ -99,13 +99,13 @@ jobs:
           fi
 
           if [[ -z "$TF_VAR_alert_email" ]]; then
-            echo "Repository variable TERRAFORM_ALERT_EMAIL must be set for Terraform plan." >&2
+            echo "GitHub Actions secret TERRAFORM_ALERT_EMAIL must be set for Terraform plan." >&2
             exit 1
           fi
 
       - name: Configure AWS credentials
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/master'
-        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # aws-actions/configure-aws-credentials v4.3.1
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # aws-actions/configure-aws-credentials v6.3.3 (Node.js 24)
         with:
           role-to-assume: ${{ vars.TERRAFORM_CI_ROLE_ARN }}
           aws-region: us-east-1
